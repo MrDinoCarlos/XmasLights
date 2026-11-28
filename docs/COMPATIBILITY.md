@@ -1,19 +1,34 @@
-# Compatibilidad de XmasLights 2.9.2
+# Compatibilidad de XmasLights 3.0.0
 
-2.9.2 conserva las familias y sus packs. Cambia la negociación RGB para aceptar
-un StrobeLights compatible por su contrato, sin una lista fija de versiones.
-**Para 26.3 usar StrobeLights 0.10.44 y XmasLights 2.9.2**, actualizando ambos JAR
-y aceptando el pack nuevo. Las 232 pruebas Java y la prueba conjunta de Paper
-26.3 están descritas en [la entrega 2.9.2](RELEASE_2_9_2.md).
+**Para Paper 26.x, usa XmasLights 3.0.0 con
+StrobeLights 0.10.45 de la misma familia.** En 26.1.1 y 26.1.2 se entrega el
+mismo pack RGB. Los clientes 26.1.x y 26.2 requieren **Transparencia mejorada**.
+En 26.3, el RGB usa el efecto `end_of_frame`.
 
-La matriz completa de doce servidores descrita a continuación es evidencia de
-2.9.1; no se ha repetido íntegramente para 2.9.2. La prueba conjunta nueva verifica
-el pack y las entidades en Paper 26.3; los shaders se ejecutan aparte en GPU.
+Antes del cambio de versión a 3.0.0 se probaron el ciclo de vida y los 51 diseños
+en ambos modos con XmasLights 2.9.2, en Paper 26.1.1 (build 29 alfa), 26.1.2 (74),
+26.2 (135) y 26.3 (262). Los resultados con las huellas de los JAR están en
+`dist/2.9.2/verification.json`. La matriz anterior de las ramas 1.21.x
+corresponde a 2.9.1.
 
-Desde StrobeLights 0.10.44 se ha verificado además el color de fuentes nativas
-en un cliente vanilla 26.3 real. Esa versión corrige un modelo que quedaba sin
-caras durante el horneado, también usado por las fuentes de XmasLights.
-El protocolo de integración de 0.10.43 no cambia; actualizar el pack es necesario.
+La integración acepta el protocolo del pack de StrobeLights. La versión 0.10.44
+publicada carecía de ese protocolo en los packs 26.1.x y 26.2 y de un perfil de
+servidor para 26.1.1. En 0.10.45, el compositor de esas dos familias aplica
+la iluminación de los objetos antes de mezclar las capas para respetar el límite
+de doce texturas del cliente y usa las dimensiones de la tabla de luces al
+leer sus colores y posiciones. El pack 26.2 aplica su convención de profundidad
+invertida. El modelo corregido de 26.3 ya estaba disponible en 0.10.44.
+
+Los ensayos con clientes vanilla OpenGL midieron los cambios de color en el
+suelo y la pared al encender y apagar las guirnaldas de XmasLights. Se probaron
+los clientes 26.1.1, 26.1.2, 26.2 y 26.3 con su Paper correspondiente y el cliente
+26.1 en Paper 26.1.2. Los datos por cliente, las huellas de los JAR y las
+rutas de las capturas están en `dist/2.9.2/compatibility-26x-rgb.json`.
+En 26.3 se midió el RGB con el pack decorativo desactivado. Una prueba de
+protocolo, repetida con el JAR 3.0.0, comprobó la descarga, el SHA-1 y la
+confirmación simultánea de ambos packs, además de la recepción de los portadores
+RGB. La prueba visual con ambos packs activos en 26.3 queda pendiente. El brillo
+medido varía entre pipelines.
 
 Se distribuyen cuatro JAR por rama: 1.21.X, 26.1.X, 26.2.X y 26.3.X.
 Cada uno incluye los packs de todos sus parches comprobados. La implementación usa la API
@@ -23,8 +38,7 @@ correspondientes. Al arrancar selecciona el pack del Minecraft real.
 El JAR 1.21.X es exactamente el mismo archivo en los ocho servidores 1.21
 comprobados; ocurre lo mismo con el de 26.1.X en sus dos parches.
 
-Los resultados definitivos están en `dist/2.9.1/verification.json`. La matriz de
-servidores no sustituye la aceptación visual en un cliente Minecraft.
+La matriz histórica está en `dist/2.9.1/verification.json`.
 
 | Paper | Java de prueba | Formato de recursos |
 | --- | --- | --- |
@@ -41,9 +55,9 @@ servidores no sustituye la aceptación visual en un cliente Minecraft.
 | 26.2 | 25 | 88.0 |
 | 26.3 | 25 | 97.1 |
 
-Se cubren las publicaciones de Paper disponibles en las ramas pedidas. No se
-extrapola la prueba a futuras revisiones 26.1.x/26.2.x/26.3.x que aún no se hayan
-publicado o probado. Los requisitos de Java proceden de
+Estas son las cuatro versiones finales de Minecraft 26.x con builds de Paper
+disponibles al 25 de noviembre de 2026. Paper publicó 26.1.1 y 26.1.2 en la
+primera familia. Minecraft 26.4 seguía en pre-release. Los requisitos de Java proceden de
 [PaperMC](https://docs.papermc.io/paper/getting-started/); las builds y sus SHA-256,
 de [su API de descargas](https://fill.papermc.io/v3/projects/paper).
 Los formatos están contrastados con los metadatos extraídos de Minecraft en
@@ -73,7 +87,7 @@ fuentes radiales ni círculos dibujados sobre las superficies. Se usa exclusivam
 el ItemDisplay técnico y el shader 3D de StrobeLights. Se conserva la instantánea
 getSentChunkKeys que permite generar las fuentes en Paper/Moonrise.
 
-La integración con host real y las pruebas GPU de esta entrega son de
+La validación anterior para la rama 1.21.x usó
 **StrobeLights 0.10.41 para Minecraft 1.21.4**: descarga y confirmación del pack,
 fuentes para suelo y pared, recepción de los metadatos reales, cero TextDisplay,
 y replay de sus payloads en los GLSL del propio JAR. Se repite con la textura
@@ -83,7 +97,8 @@ El RGB requiere un StrobeLights y un pack compatibles con cada cliente. La prueb
 de la API de XmasLights en doce versiones no demuestra que un pack StrobeLights
 de 1.21.4 sirva para las otras once. No se extrapola ese ensayo gráfico.
 
-Las versiones anteriores a 26.3 usan Fabulous y shaderpacks externos desactivados.
+Las versiones anteriores a 26.3 usan la composición Fabulous
+(Transparencia mejorada en 26.1.x y 26.2) y shaderpacks externos desactivados.
 El renderer 26.3 utiliza el efecto permanente `end_of_frame`.
 Los packs que sustituyan ese pipeline necesitan soporte propio. Se explicita esa
 limitación; no se vuelve a suplir con otro renderer. La aceptación visual en la

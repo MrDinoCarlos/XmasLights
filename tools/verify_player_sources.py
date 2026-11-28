@@ -4,12 +4,22 @@ import argparse, json, os, shutil, socket, subprocess, zipfile
 import branch_release as branches
 import verify_matrix as matrix
 
-parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('--work-name',default='player-source-probe'); parser.add_argument('--minecraft',choices=list(matrix.TARGETS),default='1.21.4'); parser.add_argument('--strobe-jar',type=Path,default=matrix.ROOT/'dist/StrobeLights-0.10.41+mc.v.1.21.4.jar'); parser.add_argument("--client-version", help="Optional protocol bot version; never changes the server or shader ABI"); parser.add_argument("--test-plugin", type=Path, action="append", default=[], help="Additional plugins for this isolated probe only"); options=parser.parse_args()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--work-name', default='player-source-probe')
+parser.add_argument('--minecraft', choices=list(matrix.TARGETS), default='1.21.4')
+parser.add_argument('--paper-cache', type=Path, default=matrix.ROOT / '.tools/matrix-2.9.0',
+                    help='Root of a prepared Paper matrix with cached libraries and an accepted EULA')
+parser.add_argument('--strobe-jar', type=Path, default=matrix.ROOT / 'dist/StrobeLights-0.10.41+mc.v.1.21.4.jar')
+parser.add_argument('--client-version', help='Protocol bot version when different from the server')
+parser.add_argument('--model-pack', action='store_true', help='Also download and confirm the XmasLights model pack')
+parser.add_argument('--test-plugin', type=Path, action='append', default=[],
+                    help='Additional plugins for this isolated probe only')
+options = parser.parse_args()
 work=matrix.ROOT/'.tools'/options.work_name
 if work.resolve().parent != (matrix.ROOT/'.tools').resolve(): raise SystemExit('work-name must be a directory name inside .tools')
 if work.exists(): raise SystemExit('Keep previous evidence; choose a fresh probe directory.')
 work.mkdir(parents=True)
-cache=matrix.ROOT/'.tools/matrix-2.9.0'/options.minecraft
+cache=options.paper_cache/options.minecraft
 for folder in ('cache','libraries','versions'): shutil.copytree(cache/folder,work/folder,copy_function=os.link)
 for name in ('paper.jar','eula.txt'): shutil.copyfile(cache/name,work/name)
 with socket.socket() as sock:
@@ -17,7 +27,22 @@ with socket.socket() as sock:
 (work/'server.properties').write_text(f'server-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\nwhite-list=false\nenforce-secure-profile=false\nlevel-name=probe\nlevel-type=minecraft:flat\ngenerate-structures=false\nallow-nether=false\nview-distance=3\nsimulation-distance=2\n')
 (work/'bukkit.yml').write_text('settings:\n  allow-end: false\n')
 data=work/'plugins/XmasLights'; data.mkdir(parents=True)
-(data/'config.yml').write_text('updates:\n  enabled: false\nmodel-pack:\n  enabled: false\n  embedded:\n    enabled: false\n')
+if options.model_pack:
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        model_port = sock.getsockname()[1]
+    (data/'config.yml').write_text(f'''updates:
+  enabled: false
+model-pack:
+  enabled: true
+  embedded:
+    enabled: true
+    bind-address: "127.0.0.1"
+    port: {model_port}
+    public-url: "http://127.0.0.1:{model_port}"
+''')
+else:
+    (data/'config.yml').write_text('updates:\n  enabled: false\nmodel-pack:\n  enabled: false\n  embedded:\n    enabled: false\n')
 artifact=branches.package(branches.branch_for(options.minecraft)); shutil.copyfile(artifact,work/'plugins'/artifact.name)
 shutil.copyfile(options.strobe_jar,work/'plugins'/options.strobe_jar.name)
 for test_plugin in options.test_plugin: shutil.copyfile(test_plugin, work/'plugins'/test_plugin.name)
@@ -51,5 +76,7 @@ with (work/'server.log').open('w',encoding='utf-8') as log, (work/'client.log').
 if code or not (work/'player-passed.txt').exists(): raise SystemExit(f'FAIL: {work/"server.log"}')
 packets=json.loads((work/'client-packets.json').read_text())
 if not packets['projectionSpawns'] or not packets['metadataPackets'] or packets['textDisplays'] or not packets['strobePackVerified']: raise SystemExit('Real StrobeLights client contract failed')
+if options.model_pack and not packets['modelPackVerified']:
+    raise SystemExit('XmasLights model pack was not downloaded and verified')
 print((work/'player-passed.txt').read_text())
 print('Client received:',packets)

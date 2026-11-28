@@ -90,6 +90,14 @@ class StrobeLightsTest {
         host.availablePack = false;
         assertThrows(IllegalArgumentException.class, () -> StrobeLightsBridge.verifyCarrier(host,"1.21.4"));
     }
+    @Test void paper2611CanUseTheShared2612CarrierPack() throws Exception {
+        Plugin companion = org.mockito.Mockito.mock(Plugin.class);
+        byte[] sharedPack = pack();
+        org.mockito.Mockito.when(companion.getResource("embedded/StrobeLights-ResourcePack-26.1.2.zip"))
+                .thenAnswer(ignored -> new ByteArrayInputStream(sharedPack));
+        assertDoesNotThrow(() -> StrobeLightsBridge.verifyCarrier(companion, "26.1.1"));
+        assertThrows(IllegalArgumentException.class, () -> StrobeLightsBridge.verifyCarrier(companion, "26.2"));
+    }
     @Test void diagnosticsDistinguishPackReadinessSurfacesAndBudget() throws Exception {
         installHost(); var player = server.addPlayer(); player.teleport(new Location(server.getWorld("world"),2,70,2));
         try (var bridge = bridge(4,8)) {

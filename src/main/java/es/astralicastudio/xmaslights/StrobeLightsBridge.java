@@ -119,7 +119,12 @@ final class StrobeLightsBridge implements AutoCloseable {
     }
 
     static void verifyCarrier(Plugin host, String minecraft) throws Exception {
-        String profile = switch (minecraft) { case "1.21.7", "1.21.8" -> "1.21.6"; case "1.21.10", "1.21.11" -> "1.21.9"; default -> minecraft; };
+        String profile = switch (minecraft) {
+            case "1.21.7", "1.21.8" -> "1.21.6";
+            case "1.21.10", "1.21.11" -> "1.21.9";
+            case "26.1.1" -> "26.1.2";
+            default -> minecraft;
+        };
         var input = host.getResource("embedded/StrobeLights-ResourcePack-" + minecraft + ".zip");
         if (input == null && !profile.equals(minecraft)) input = host.getResource("embedded/StrobeLights-ResourcePack-" + profile + ".zip");
         if (input == null) throw new IllegalArgumentException("StrobeLights carrier pack: " + minecraft);

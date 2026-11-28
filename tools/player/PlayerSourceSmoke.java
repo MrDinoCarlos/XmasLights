@@ -69,6 +69,12 @@ public final class PlayerSourceSmoke extends JavaPlugin implements Listener {
             Object pack=host.getClass().getMethod("resourcePack").invoke(host);
             if (!Boolean.TRUE.equals(pack.getClass().getMethod("isLoaded",Player.class).invoke(pack,player)))
                 throw new AssertionError("Real StrobeLights did not confirm its downloaded pack");
+            if (plugin.getConfig().getBoolean("model-pack.enabled")) {
+                var modelReady = XmasLightsPlugin.class.getDeclaredMethod("modelPackReady", Player.class);
+                modelReady.setAccessible(true);
+                if (!Boolean.TRUE.equals(modelReady.invoke(plugin, player)))
+                    throw new AssertionError("XmasLights did not confirm its downloaded model pack");
+            }
             Files.writeString(Path.of("player-passed.txt"),"PASS actual StrobeLights carriers="+carriers.size()+", floor=true, wall=true, TextDisplay=0");
             Files.writeString(Path.of("strobe-runtime-sources.json"),captured.toString());
             Bukkit.shutdown();

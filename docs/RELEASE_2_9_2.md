@@ -1,5 +1,8 @@
 # XmasLights 2.9.2 — RGB con StrobeLights actualizado y Paper 26.3
 
+La [matriz actual de Paper 26.x](COMPATIBILITY.md) incluye la validación con
+StrobeLights 0.10.45. Las pruebas de esta nota corresponden a la entrega inicial.
+
 Actualización de compatibilidad: **usar StrobeLights 0.10.44 en 26.3**. El contrato
 se incorporó en 0.10.43, pero el cliente eliminaba su modelo puntual al hornearlo.
 0.10.44 corrige el modelo y verifica los colores en Minecraft vanilla real;
